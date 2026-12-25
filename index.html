@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b3d5c">
+<title>香港巴士到站小工具</title>
+<meta name="description" content="九巴／龍運、城巴、專線小巴實時到站時間，數據來自 DATA.GOV.HK 官方 API。">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230b3d5c'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle'%3E🚌%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<header class="hero">
+  <div class="hero-inner">
+    <h1>🚌 香港巴士到站</h1>
+    <p class="tagline">九巴／龍運 · 城巴 · 專線小巴，實時到站一撳即睇</p>
+  </div>
+</header>
+
+<main>
+  <section id="fav-section" class="card hidden" aria-label="我的最愛">
+    <div class="card-head">
+      <h2>⭐ 我的最愛</h2>
+      <button id="fav-refresh" class="ghost-btn" type="button">↻ 更新</button>
+    </div>
+    <div id="fav-list"></div>
+    <p class="hint">最愛只會儲喺你部手機／瀏覽器，唔會上載去任何地方。</p>
+  </section>
+
+  <section class="card" aria-label="搜尋路線">
+    <div class="tabs" role="tablist" aria-label="營辦商">
+      <button type="button" class="tab active" data-op="kmb" role="tab" aria-selected="true">九巴／龍運</button>
+      <button type="button" class="tab" data-op="ctb" role="tab" aria-selected="false">城巴</button>
+      <button type="button" class="tab" data-op="gmb" role="tab" aria-selected="false">專線小巴</button>
+    </div>
+    <label class="search-label" for="route-input">路線編號</label>
+    <div class="search-row">
+      <input id="route-input" type="text" inputmode="text" autocomplete="off"
+             autocapitalize="characters" placeholder="例如 273、1、52K" aria-label="輸入路線編號">
+      <button id="search-btn" type="button" class="primary-btn">搜尋</button>
+    </div>
+    <p id="search-status" class="status" role="status"></p>
+    <div id="route-results"></div>
+  </section>
+
+  <section id="eta-section" class="card hidden" aria-label="到站時間">
+    <div class="card-head">
+      <h2 id="eta-title">到站時間</h2>
+      <button id="eta-refresh" class="ghost-btn" type="button">↻ 更新</button>
+    </div>
+    <p id="eta-subtitle" class="eta-subtitle"></p>
+    <div id="eta-list"></div>
+    <div class="leave-box">
+      <label for="walk-minutes">行去車站要幾多分鐘？</label>
+      <div class="leave-row">
+        <input id="walk-minutes" type="number" min="0" max="60" step="1" inputmode="numeric" placeholder="例如 5">
+        <span id="leave-result" class="leave-result"></span>
+      </div>
+    </div>
+    <button id="fav-toggle" type="button" class="primary-btn wide">⭐ 加入我的最愛</button>
+    <p class="hint">標住「預定班次」嘅時間係原定開車時間，唔係 GPS 實時定位；喺總站上車建議預留 2–3 分鐘，唔好貼住時間先出門。</p>
+  </section>
+
+  <section id="stops-section" class="card hidden" aria-label="車站列表">
+    <div class="card-head">
+      <h2 id="stops-title">車站</h2>
+    </div>
+    <p id="stops-status" class="status" role="status"></p>
+    <ol id="stop-list" class="stop-list"></ol>
+  </section>
+
+  <footer>
+    <p>數據來源：DATA.GOV.HK 官方實時到站 API（九巴／龍運、城巴、專線小巴）。<br>
+    到站時間只供參考，實際以車站現場為準。</p>
+    <p>Made with Friday 🐱 · <a href="https://github.com/mcdondong185/hk-bus-eta" target="_blank" rel="noopener">GitHub</a></p>
+  </footer>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
