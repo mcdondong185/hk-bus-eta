@@ -555,3 +555,40 @@ for (const cat of FAV_CATS) {
 const savedWalk = store.get(WALK_KEY);
 if (savedWalk !== null) $("walk-minutes").value = savedWalk;
 renderFavourites(false);
+
+/* ---------- 深連結：?op=kmb&route=270A&dest=上水&stop=花都廣場 ---------- */
+async function initDeepLink() {
+  const q = new URLSearchParams(location.search);
+  const route = (q.get("route") || "").trim().toUpperCase();
+  if (!route) return;
+  const op = ["kmb", "ctb", "gmb"].includes(q.get("op")) ? q.get("op") : "kmb";
+  document.querySelectorAll(".tab").forEach((t) => {
+    const on = t.dataset.op === op;
+    t.classList.toggle("active", on);
+    t.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  state.op = op;
+  $("route-input").value = route;
+  const waitFor = async (fn, tries = 40) => {
+    for (let i = 0; i < tries; i++) {
+      const el = fn();
+      if (el) return el;
+      await new Promise((r) => setTimeout(r, 300));
+    }
+    return null;
+  };
+  await searchRoutes();
+  const dest = (q.get("dest") || "").trim();
+  if (dest) {
+    const btn = await waitFor(() => [...document.querySelectorAll("#route-results .route-item")]
+      .find((b) => b.textContent.includes(dest)));
+    if (btn) btn.click();
+  }
+  const stop = (q.get("stop") || "").trim();
+  if (stop) {
+    const btn = await waitFor(() => [...document.querySelectorAll("#stop-list .stop-item")]
+      .find((b) => b.textContent.includes(stop)));
+    if (btn) btn.click();
+  }
+}
+initDeepLink();
