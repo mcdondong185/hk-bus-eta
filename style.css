@@ -122,7 +122,8 @@ main {
   min-height: 40px;
 }
 
-.status { color: var(--muted); margin: 10px 0 0; min-height: 1.2em; }
+.status { color: var(--brand-2); font-weight: 600; margin: 10px 0 0; min-height: 1.2em; }
+.primary-btn:disabled { opacity: .6; }
 .status:empty { margin: 0; min-height: 0; }
 .hint { color: var(--muted); font-size: .86rem; line-height: 1.5; margin: 12px 0 0; }
 

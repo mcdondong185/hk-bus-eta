@@ -30,10 +30,26 @@ const state = {
 const $ = (id) => document.getElementById(id);
 
 async function fetchJson(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error("HTTP " + res.status);
-  return res.json();
+  // 官方列表 API 偶爾會回 403／5xx，重試一次先放棄
+  let lastErr;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return await res.json();
+    } catch (err) {
+      lastErr = err;
+      if (attempt === 0) await new Promise((r) => setTimeout(r, 800));
+    }
+  }
+  throw lastErr;
 }
+
+/* localStorage 喺某啲預覽器／私密模式會掟 error，包住佢唔好累成頁死 */
+const store = {
+  get(key) { try { return localStorage.getItem(key); } catch (e) { return null; } },
+  set(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* 唔儲都用到 */ } },
+};
 
 function esc(s) {
   return String(s == null ? "" : s)
@@ -103,14 +119,78 @@ function routeSortKey(route, query) {
   return [1, Number.isNaN(num) ? 99999 : num, route];
 }
 
+
+function renderRouteItems(items, statusText) {
+  const status = $("search-status");
+  const box = $("route-results");
+  status.textContent = statusText;
+  box.innerHTML = items.map((it, i) => `
+    <button type="button" class="route-item" data-idx="${i}">
+      <span class="route-badge ${it.op}">${esc(it.route)}</span>
+      <span class="route-meta">
+        <span class="route-dest">${it.orig ? esc(it.orig) + " → " : ""}${esc(it.dest)}</span>
+        ${it.sub ? `<span class="route-sub">${esc(it.sub)}</span>` : ""}
+      </span>
+      <span class="route-arrow">›</span>
+    </button>`).join("");
+  box.querySelectorAll(".route-item").forEach((btn) => {
+    btn.addEventListener("click", () => selectRoute(items[Number(btn.dataset.idx)]));
+  });
+}
+
+/* 入啱完整編號嗰陣直接查嗰條線，唔使載入成個路線列表
+   （列表 API 偶爾會被官方防火牆回 403，單線 API 穩定好多） */
+async function searchExactRoute(query) {
+  const items = [];
+  if (state.op === "kmb") {
+    for (const [bound, dirWord] of [["O", "outbound"], ["I", "inbound"]]) {
+      try {
+        const j = await fetchJson(`${API.kmb}/route/${encodeURIComponent(query)}/${dirWord}/1`);
+        if (j.data && j.data.route) {
+          items.push({ op: "kmb", route: j.data.route, bound, serviceType: "1",
+            orig: j.data.orig_tc, dest: j.data.dest_tc, sub: "" });
+        }
+      } catch (e) { /* 呢個方向冇呢條線 */ }
+    }
+  } else if (state.op === "ctb") {
+    try {
+      const j = await fetchJson(`${API.ctb}/route/CTB/${encodeURIComponent(query)}`);
+      if (j.data && j.data.route) {
+        items.push({ op: "ctb", route: j.data.route, bound: "O", orig: j.data.orig_tc, dest: j.data.dest_tc, sub: "" });
+        items.push({ op: "ctb", route: j.data.route, bound: "I", orig: j.data.dest_tc, dest: j.data.orig_tc, sub: "" });
+      }
+    } catch (e) { /* 冇呢條線 */ }
+  } else {
+    for (const region of ["NT", "KLN", "HKI"]) {
+      try {
+        const j = await fetchJson(`${API.gmb}/route/${region}/${encodeURIComponent(query)}`);
+        if (j.data && j.data.length) {
+          items.push({ op: "gmb", route: query, region, orig: "",
+            dest: REGION_LABEL[region] + "專線小巴 " + query,
+            sub: "撳入去揀方向（同一編號唔同地區係唔同線）" });
+        }
+      } catch (e) { /* 呢區冇呢條線 */ }
+    }
+  }
+  return items;
+}
+
 async function searchRoutes() {
   const query = $("route-input").value.trim().toUpperCase();
   const status = $("search-status");
   const box = $("route-results");
   box.innerHTML = "";
   if (!query) { status.textContent = "入路線編號先，例如 273。"; return; }
-  status.textContent = "搜尋緊…";
+  const btn = $("search-btn");
+  btn.disabled = true;
+  btn.textContent = "搜尋緊…";
+  status.textContent = `搜尋緊 ${query}…`;
   try {
+    const exact = await searchExactRoute(query);
+    if (exact.length) {
+      renderRouteItems(exact, `搵到 ${query}，撳一個方向揀上車站：`);
+      return;
+    }
     const routes = await loadRoutes(state.op);
     const items = [];
     if (state.op === "kmb") {
@@ -159,21 +239,12 @@ async function searchRoutes() {
       status.textContent = `搵唔到「${query}」開頭嘅${OP_LABEL[state.op]}路線，check 下編號啱唔啱。`;
       return;
     }
-    status.textContent = `搵到 ${items.length} 個方向／班次，撳一個揀上車站：`;
-    box.innerHTML = items.map((it, i) => `
-      <button type="button" class="route-item" data-idx="${i}">
-        <span class="route-badge ${it.op}">${esc(it.route)}</span>
-        <span class="route-meta">
-          <span class="route-dest">${it.orig ? esc(it.orig) + " → " : ""}${esc(it.dest)}</span>
-          ${it.sub ? `<span class="route-sub">${esc(it.sub)}</span>` : ""}
-        </span>
-        <span class="route-arrow">›</span>
-      </button>`).join("");
-    box.querySelectorAll(".route-item").forEach((btn) => {
-      btn.addEventListener("click", () => selectRoute(items[Number(btn.dataset.idx)]));
-    });
+    renderRouteItems(items, `搵到 ${items.length} 個方向／班次，撳一個揀上車站：`);
   } catch (err) {
-    status.textContent = "攞唔到路線資料，可能係網絡問題，遲啲再試。";
+    status.textContent = "攞唔到路線資料（官方 API 暫時冇回應），等幾秒再撳多次搜尋。";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "搜尋";
   }
 }
 
@@ -364,12 +435,12 @@ function favId(item) {
 }
 
 function loadFavs() {
-  try { return JSON.parse(localStorage.getItem(FAV_KEY)) || []; }
+  try { return JSON.parse(store.get(FAV_KEY)) || []; }
   catch (e) { return []; }
 }
 
 function saveFavs(favs) {
-  localStorage.setItem(FAV_KEY, JSON.stringify(favs));
+  store.set(FAV_KEY, JSON.stringify(favs));
 }
 
 function isFav(item) {
@@ -455,7 +526,7 @@ $("route-input").addEventListener("keydown", (e) => {
 $("eta-refresh").addEventListener("click", refreshEta);
 $("fav-refresh").addEventListener("click", () => renderFavourites(false));
 $("walk-minutes").addEventListener("input", () => {
-  localStorage.setItem(WALK_KEY, $("walk-minutes").value);
+  store.set(WALK_KEY, $("walk-minutes").value);
   updateLeaveResult();
 });
 $("fav-toggle").addEventListener("click", () => {
@@ -470,6 +541,6 @@ $("fav-toggle").addEventListener("click", () => {
   renderFavourites(false);
 });
 
-const savedWalk = localStorage.getItem(WALK_KEY);
+const savedWalk = store.get(WALK_KEY);
 if (savedWalk !== null) $("walk-minutes").value = savedWalk;
 renderFavourites(false);
