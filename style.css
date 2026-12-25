@@ -73,12 +73,13 @@ main {
   border: 0;
   background: transparent;
   color: var(--muted);
-  font-size: 1rem;
+  font-size: .95rem;
   font-weight: 600;
-  padding: 11px 4px;
+  padding: 11px 2px;
   border-radius: 9px;
   cursor: pointer;
   min-height: 48px;
+  white-space: nowrap;
 }
 .tab.active { background: var(--brand); color: #fff; }
 
