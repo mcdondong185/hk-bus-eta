@@ -300,9 +300,12 @@ footer a { color: var(--brand-2); }
 }
 
 /* 我的最愛：米黃底（跟海報底色），深色模式都保持米黃 */
-#fav-section { background: #f7ead2; color: #1a1a1a; }
-#fav-section .fav-item { background: #fffaf0; border: 2px solid #1a1a1a; color: #1a1a1a; }
-#fav-section .route-sub, #fav-section .fav-eta .clock, #fav-section .hint { color: #6b5d4f; }
-#fav-section .fav-eta .mins { color: #d92323; }
-#fav-section .fav-remove { color: #6b5d4f; }
-#fav-section .ghost-btn { background: #fffaf0; color: #b91c1c; border-color: #1a1a1a; }
+.fav-card { background: #f7ead2; color: #1a1a1a; }
+.fav-card .fav-item { background: #fffaf0; border: 2px solid #1a1a1a; color: #1a1a1a; }
+.fav-card .route-sub, .fav-card .fav-eta .clock, .fav-card .hint { color: #6b5d4f; }
+.fav-card .fav-eta .mins { color: #d92323; }
+.fav-card .fav-remove { color: #6b5d4f; }
+.fav-card .ghost-btn { background: #fffaf0; color: #b91c1c; border-color: #1a1a1a; }
+
+.fav-btn-row { display: flex; gap: 10px; margin-top: 12px; }
+.fav-btn-row .primary-btn { flex: 1; }

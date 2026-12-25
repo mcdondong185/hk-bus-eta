@@ -18,12 +18,20 @@
 </header>
 
 <main>
-  <section id="fav-section" class="card hidden" aria-label="我的最愛">
+  <section id="fav-work-section" class="card fav-card hidden" aria-label="返工路線">
     <div class="card-head">
-      <h2>⭐ 我的最愛</h2>
-      <button id="fav-refresh" class="ghost-btn" type="button">↻ 更新</button>
+      <h2>💼 返工路線</h2>
+      <button class="ghost-btn fav-refresh" type="button">↻ 更新</button>
     </div>
-    <div id="fav-list"></div>
+    <div id="fav-work-list"></div>
+  </section>
+
+  <section id="fav-daily-section" class="card fav-card hidden" aria-label="日常路線">
+    <div class="card-head">
+      <h2>⭐ 日常路線</h2>
+      <button class="ghost-btn fav-refresh" type="button">↻ 更新</button>
+    </div>
+    <div id="fav-daily-list"></div>
     <p class="hint">最愛只會儲喺你部手機／瀏覽器，唔會上載去任何地方。</p>
   </section>
 
@@ -57,7 +65,10 @@
         <span id="leave-result" class="leave-result"></span>
       </div>
     </div>
-    <button id="fav-toggle" type="button" class="primary-btn wide">⭐ 加入我的最愛</button>
+    <div class="fav-btn-row">
+      <button id="fav-toggle-work" type="button" class="primary-btn">💼 加入返工路線</button>
+      <button id="fav-toggle-daily" type="button" class="primary-btn">⭐ 加入日常路線</button>
+    </div>
     <p class="hint">標住「預定班次」嘅時間係原定開車時間，唔係 GPS 實時定位；喺總站上車建議預留 2–3 分鐘，唔好貼住時間先出門。</p>
   </section>
 

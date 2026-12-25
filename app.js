@@ -429,39 +429,47 @@ function showEta(item) {
 }
 
 /* ---------- 我的最愛（只儲本機） ---------- */
+const FAV_CATS = ["work", "daily"];
 function favId(item) {
-  return [item.op, item.route, item.bound || "", item.serviceType || "",
+  return [item.cat || "daily", item.op, item.route, item.bound || "", item.serviceType || "",
     item.routeId || "", item.routeSeq || "", item.stopId || "", item.stopSeq || ""].join("|");
 }
 
 function loadFavs() {
-  try { return JSON.parse(store.get(FAV_KEY)) || []; }
-  catch (e) { return []; }
+  try {
+    const favs = JSON.parse(store.get(FAV_KEY)) || [];
+    favs.forEach((f) => { if (!FAV_CATS.includes(f.cat)) f.cat = "daily"; });
+    return favs;
+  } catch (e) { return []; }
 }
 
 function saveFavs(favs) {
   store.set(FAV_KEY, JSON.stringify(favs));
 }
 
-function isFav(item) {
-  return loadFavs().some((f) => favId(f) === favId(item));
+function isFav(item, cat) {
+  return loadFavs().some((f) => favId(f) === favId({ ...item, cat }));
 }
 
 function updateFavToggle() {
-  const btn = $("fav-toggle");
   if (!state.current) return;
-  const fav = isFav(state.current);
-  btn.textContent = fav ? "✓ 已加入我的最愛（撳一下移除）" : "⭐ 加入我的最愛";
-  btn.classList.toggle("is-fav", fav);
+  const work = $("fav-toggle-work"), daily = $("fav-toggle-daily");
+  const inWork = isFav(state.current, "work"), inDaily = isFav(state.current, "daily");
+  work.textContent = inWork ? "✓ 已喺返工路線（撳移除）" : "💼 加入返工路線";
+  daily.textContent = inDaily ? "✓ 已喺日常路線（撳移除）" : "⭐ 加入日常路線";
+  work.classList.toggle("is-fav", inWork);
+  daily.classList.toggle("is-fav", inDaily);
 }
 
 async function renderFavourites(scroll) {
   const favs = loadFavs();
-  const section = $("fav-section");
-  const box = $("fav-list");
-  if (!favs.length) { section.classList.add("hidden"); box.innerHTML = ""; return; }
-  section.classList.remove("hidden");
-  box.innerHTML = favs.map((f, i) => `
+  for (const cat of FAV_CATS) {
+    const section = $(`fav-${cat}-section`);
+    const box = $(`fav-${cat}-list`);
+    const list = favs.map((f, i) => ({ f, i })).filter(({ f }) => f.cat === cat);
+    if (!list.length) { section.classList.add("hidden"); box.innerHTML = ""; continue; }
+    section.classList.remove("hidden");
+    box.innerHTML = list.map(({ f, i }) => `
     <div class="fav-item" data-idx="${i}" role="button" tabindex="0" aria-label="${esc(f.route)} ${esc(f.stopName)}">
       <span class="route-badge ${f.op}">${esc(f.route)}</span>
       <span class="route-meta">
@@ -471,21 +479,22 @@ async function renderFavourites(scroll) {
       <span class="fav-eta" id="fav-eta-${i}"><span class="clock">查緊…</span></span>
       <button type="button" class="fav-remove" data-remove="${i}" aria-label="移除最愛">✕</button>
     </div>`).join("");
-  box.querySelectorAll(".fav-item").forEach((el) => {
-    el.addEventListener("click", (ev) => {
-      if (ev.target.closest("[data-remove]")) return;
-      showEta(favs[Number(el.dataset.idx)]);
+    box.querySelectorAll(".fav-item").forEach((el) => {
+      el.addEventListener("click", (ev) => {
+        if (ev.target.closest("[data-remove]")) return;
+        showEta(loadFavs()[Number(el.dataset.idx)]);
+      });
     });
-  });
-  box.querySelectorAll("[data-remove]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const next = loadFavs();
-      next.splice(Number(btn.dataset.remove), 1);
-      saveFavs(next);
-      renderFavourites(false);
-      updateFavToggle();
+    box.querySelectorAll("[data-remove]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const next = loadFavs();
+        next.splice(Number(btn.dataset.remove), 1);
+        saveFavs(next);
+        renderFavourites(false);
+        updateFavToggle();
+      });
     });
-  });
+  }
   await Promise.all(favs.map(async (f, i) => {
     const cell = $("fav-eta-" + i);
     if (!cell) return;
@@ -502,7 +511,7 @@ async function renderFavourites(scroll) {
       cell.innerHTML = `<span class="clock">攞唔到資料</span>`;
     }
   }));
-  if (scroll) section.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (scroll) $("fav-work-section").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 /* ---------- 事件 ---------- */
@@ -524,22 +533,24 @@ $("route-input").addEventListener("keydown", (e) => {
   if (e.key === "Enter") searchRoutes();
 });
 $("eta-refresh").addEventListener("click", refreshEta);
-$("fav-refresh").addEventListener("click", () => renderFavourites(false));
+document.querySelectorAll(".fav-refresh").forEach((b) => b.addEventListener("click", () => renderFavourites(false)));
 $("walk-minutes").addEventListener("input", () => {
   store.set(WALK_KEY, $("walk-minutes").value);
   updateLeaveResult();
 });
-$("fav-toggle").addEventListener("click", () => {
-  if (!state.current) return;
-  const favs = loadFavs();
-  const id = favId(state.current);
-  const idx = favs.findIndex((f) => favId(f) === id);
-  if (idx >= 0) favs.splice(idx, 1);
-  else favs.push(state.current);
-  saveFavs(favs);
-  updateFavToggle();
-  renderFavourites(false);
-});
+for (const cat of FAV_CATS) {
+  $(`fav-toggle-${cat}`).addEventListener("click", () => {
+    if (!state.current) return;
+    const favs = loadFavs();
+    const item = { ...state.current, cat };
+    const idx = favs.findIndex((f) => favId(f) === favId(item));
+    if (idx >= 0) favs.splice(idx, 1);
+    else favs.push(item);
+    saveFavs(favs);
+    updateFavToggle();
+    renderFavourites(false);
+  });
+}
 
 const savedWalk = store.get(WALK_KEY);
 if (savedWalk !== null) $("walk-minutes").value = savedWalk;
