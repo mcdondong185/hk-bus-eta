@@ -1,12 +1,12 @@
 :root {
-  --ink: #16303f;
-  --muted: #5b7484;
-  --brand: #0b3d5c;
-  --brand-2: #1273a8;
-  --accent: #f5a623;
-  --bg: #eef4f8;
-  --card: #ffffff;
-  --line: #d9e6ee;
+  --ink: #4a2226;
+  --muted: #96676d;
+  --brand: #c2545e;
+  --brand-2: #d96a76;
+  --accent: #f2a65a;
+  --bg: #fdf0f0;
+  --card: #fffafa;
+  --line: #f3d3d6;
   --good: #12805c;
   --warn-bg: #fff4e0;
   --warn-ink: #8a5a00;
@@ -47,7 +47,7 @@ main {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 16px;
-  box-shadow: 0 2px 10px rgba(11, 61, 92, .06);
+  box-shadow: 0 2px 10px rgba(194, 84, 94, .10);
 }
 .hidden { display: none !important; }
 
@@ -163,7 +163,18 @@ main {
 .route-sub { color: var(--muted); font-size: .9rem; margin-top: 2px; }
 .route-arrow { margin-left: auto; color: var(--muted); font-size: 1.2rem; }
 
-.fav-eta { margin-left: auto; text-align: right; flex: 0 0 auto; }
+.fav-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "badge meta remove" "badge eta eta";
+  column-gap: 12px;
+  row-gap: 4px;
+}
+.fav-item .route-badge { grid-area: badge; align-self: center; }
+.fav-item .route-meta { grid-area: meta; min-width: 0; }
+.fav-item .route-dest, .fav-item .route-sub { display: block; writing-mode: horizontal-tb; }
+.fav-item .fav-remove { grid-area: remove; }
+.fav-eta { grid-area: eta; text-align: left; }
 .fav-eta .mins { font-size: 1.3rem; font-weight: 800; color: var(--brand-2); }
 .fav-eta .mins small { font-size: .8rem; font-weight: 600; }
 .fav-eta .clock { color: var(--muted); font-size: .85rem; }
@@ -233,7 +244,7 @@ main {
   min-height: 56px;
 }
 .stop-item:active { background: var(--bg); }
-.stop-item.selected { background: #e8f3fa; }
+.stop-item.selected { background: #fbe3e5; }
 .stop-seq {
   flex: 0 0 auto;
   width: 34px; height: 34px;
@@ -256,16 +267,18 @@ footer a { color: var(--brand-2); }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --ink: #e6f0f6;
-    --muted: #9db8c8;
-    --bg: #0d1c26;
-    --card: #152a39;
-    --line: #27465c;
+    --ink: #fbe9ec;
+    --muted: #d8a7ae;
+    --brand: #e5989b;
+    --brand-2: #ffb4a2;
+    --bg: #2a1518;
+    --card: #3a1e24;
+    --line: #5c3038;
     --warn-bg: #3a2c10;
     --warn-ink: #f2c879;
   }
   .search-row input, .leave-row input { background: var(--card); color: var(--ink); }
   .route-item, .fav-item, .stop-item, .ghost-btn { background: var(--card); }
-  .stop-item.selected { background: #1d3a4f; }
-  .leave-result { color: #8fd0f5; }
+  .stop-item.selected { background: #4d2730; }
+  .leave-result { color: #ffb4a2; }
 }
